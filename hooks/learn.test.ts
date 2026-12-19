@@ -190,3 +190,115 @@ test('an already linked note is kept and no new one is made', async ($, on) => {
   expect('/home/u/Desktop/learn/orbits.md' in files).toBe(false)
   expect(runs.some(r => r.includes('xdg-open'))).toBe(false)
 })
+
+// A rewind in the desktop app forks the conversation into a new session id
+// holding the kept rows; a rewind in place drops rows under the same id.
+test('after a rewind the active problem and the note follow the kept branch', async ($, on) => {
+  mock.store(on)
+  const files: Record<string, string> = { '/vault/drill.md': '' }
+  let sid = 'S1'
+  let rows: any[] = []
+  on('session.id', () => ({ value: sid }) as any)
+  on('session.cwd', () => ({ value: '/vault' }) as any)
+  on('session.messages', () => ({ value: rows }) as any)
+  on('fs.stat', ($, e: any) => {
+    if (!(e.path in files)) throw new Error('ENOENT')
+    return { value: { kind: 'file', size: 0, mtimeMs: 0, isLink: false } } as any
+  })
+  on('fs.exists', ($, e: any) => ({ value: e.path in files }) as any)
+  on('fs.read', ($, e: any) => ({ value: files[e.path] ?? '' }) as any)
+  on('fs.write', ($, e: any) => {
+    files[e.path] = e.text
+    return { value: undefined } as any
+  })
+  on('ui.status', () => ({ value: undefined }) as any)
+
+  const say = async (text: string) => {
+    rows.push({ role: 'user', text, toolUses: [] })
+    await $.session.append({ door: 'prompt', origin: { kind: 'composer' }, uuid: `u${rows.length}`, message: { type: 'user', role: 'user', content: [{ type: 'text', text }] } } as any)
+  }
+  const call = async (id: string, tool: string, input: any) => {
+    const use = { tool_use_id: id, tool: `mcp__learn__${tool}`, input } as any
+    rows.push({ role: 'assistant', text: '', toolUses: [use] })
+    const ran = await $.tool.call({ tool: `mcp__learn__${tool}`, tool_use_id: id, ...input } as any)
+    if (ran.deny !== undefined) Object.assign(use, { text: ran.deny, isError: true })
+    else use.text = String(ran.result)
+    return ran
+  }
+  const pose = (id: string, statement: string) => call(id, 'problem', { statement, mode: 'recall', modelSolution: 'SOL' })
+  const conclude = (id: string, verdict: string) => call(id, 'conclude', { outcome: 'solved', verdict, rung: null, missClass: null, retest: false })
+
+  await $.command.run({ command: 'md-log', args: 'drill.md' } as any)
+  expect((await pose('p1', 'Find the first limit.')).result).toBeDefined()
+  await say('is it 1/2?')
+  expect((await conclude('c1', 'Discarded verdict.')).result).toBeDefined()
+  expect((await pose('p2', 'A discarded problem.')).result).toBeDefined()
+  expect(files['/vault/drill.md']).toContain('A discarded problem.')
+
+  // Rewound to just after p1 was posed: the app forks into S2 with the kept rows.
+  sid = 'S2'
+  rows = rows.slice(0, 1)
+  await say('i get 1/2 on the kept branch')
+  const log = files['/vault/drill.md']!
+  expect(log).toContain('Find the first limit.')
+  expect(log).toContain('i get 1/2 on the kept branch')
+  expect(log).not.toContain('is it 1/2?')
+  expect(log).not.toContain('Discarded verdict.')
+  expect(log).not.toContain('A discarded problem.')
+  // p1 is still the active problem in the fork.
+  expect((await pose('p3', 'Too early.')).deny).toMatch(/already active \("Find the first limit\./)
+  const kept = await conclude('c2', 'Kept verdict.')
+  expect(String(kept.result)).toContain('Concluded (solved)')
+  expect(files['/vault/drill.md']).toContain('Kept verdict.')
+
+  // A rewind in place (same id) back to before c2: p1 is active again.
+  rows = rows.slice(0, 2)
+  const again = await conclude('c3', 'Concluded again.')
+  expect(String(again.result)).toContain('Concluded (solved)')
+  expect(files['/vault/drill.md']).not.toContain('Kept verdict.')
+  expect(files['/vault/drill.md']).toContain('Concluded again.')
+  expect((await conclude('c4', 'x')).deny).toMatch(/No active problem/)
+})
+
+// As in the app: the fork starts a new process, so session.start runs under the new id.
+test('a fork that starts as a new session finds its problem and note at session start', async ($, on) => {
+  mock.store(on)
+  const files: Record<string, string> = { '/vault/drill.md': '' }
+  let sid = 'S1'
+  let rows: any[] = []
+  on('session.id', () => ({ value: sid }) as any)
+  on('session.cwd', () => ({ value: '/vault' }) as any)
+  on('session.messages', () => ({ value: rows }) as any)
+  on('fs.stat', () => ({ value: { kind: 'file', size: 0, mtimeMs: 0, isLink: false } }) as any)
+  on('fs.exists', ($, e: any) => ({ value: e.path in files }) as any)
+  on('fs.read', ($, e: any) => ({ value: files[e.path] ?? '' }) as any)
+  on('fs.write', ($, e: any) => {
+    files[e.path] = e.text
+    return { value: undefined } as any
+  })
+  on('fs.list', () => ({ value: [] }) as any)
+  on('ui.status', () => ({ value: undefined }) as any)
+  on('command.register', () => ({ value: {} }) as any)
+  on('tool.register', ($: any, e: any) => ({ value: { tool: `mcp__learn__${e.name}` } }) as any)
+  on('session.start', ($: any, e: any) => e)
+
+  await $.command.run({ command: 'md-log', args: 'drill.md' } as any)
+  const use = { tool_use_id: 'p1', tool: 'mcp__learn__problem', input: {} } as any
+  rows.push({ role: 'assistant', text: '', toolUses: [use] })
+  await $.tool.call({ tool: 'mcp__learn__problem', tool_use_id: 'p1', statement: 'Kept problem.', mode: 'recall', modelSolution: 'SOL' } as any)
+  use.text = 'Problem posed'
+  rows.push({ role: 'user', text: 'a discarded reply', toolUses: [] })
+  await $.session.append({ door: 'prompt', origin: { kind: 'composer' }, uuid: 'u2', message: { type: 'user', role: 'user', content: [{ type: 'text', text: 'a discarded reply' }] } } as any)
+  expect(files['/vault/drill.md']).toContain('a discarded reply')
+
+  sid = 'S2'
+  rows = rows.slice(0, 1)
+  await $.session.start({ cwd: '/vault', surface: null, isInteractive: true } as any)
+  expect(files['/vault/drill.md']).toContain('Kept problem.')
+  expect(files['/vault/drill.md']).not.toContain('a discarded reply')
+  rows.push({ role: 'user', text: 'next reply', toolUses: [] })
+  await $.session.append({ door: 'prompt', origin: { kind: 'composer' }, uuid: 'u3', message: { type: 'user', role: 'user', content: [{ type: 'text', text: 'next reply' }] } } as any)
+  expect(files['/vault/drill.md']).toContain('next reply')
+  const done = await $.tool.call({ tool: 'mcp__learn__conclude', tool_use_id: 'c1', outcome: 'solved', verdict: 'ok', rung: null, missClass: null, retest: false } as any)
+  expect(String(done.result)).toContain('Concluded (solved)')
+})

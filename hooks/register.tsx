@@ -133,17 +133,98 @@ interface Lesson {
   plan?: PlanTree
   tags: string[] // the nodeId of every tagged quiz/explain call, in order
   problem?: Problem
+  at?: string // the tool_use_id of the call whose checkpoint this lesson is
 }
 
 const lessonKey = async ($: EngineInterface) => `lesson:${await $.session.id()}`
 
 async function getLesson($: EngineInterface): Promise<Lesson> {
+  await syncSession($)
   const saved = (await $.store.get(await lessonKey($))) as Lesson | undefined
   return { tags: [], ...(saved ?? {}) }
 }
 
 async function setLesson($: EngineInterface, lesson: Lesson): Promise<void> {
   await $.store.set(await lessonKey($), lesson)
+}
+
+// --- rewind: state follows the transcript, not the session id ---
+//
+// A rewind in the desktop app forks the conversation into a new session id
+// that holds the kept rows (same tool_use_ids), and a rewind in place drops
+// rows under the same id. Either way the state keyed by session id no longer
+// matches the conversation. So every call that changes the lesson leaves a
+// checkpoint under its own tool_use_id (`at:<id>`: the lesson and the linked
+// note), and the state in force is the checkpoint of the newest call the
+// transcript still holds.
+
+interface Checkpoint {
+  lesson: Lesson
+  logFile: string | null
+}
+
+const CHECKPOINT_TOOLS = new Set([QUIZ_TOOL, EXPLAIN_TOOL, PROBE_DONE_TOOL, PLAN_TOOL, PROBLEM_TOOL, CONCLUDE_TOOL, 'Skill'])
+
+async function checkpoint($: EngineInterface, toolUseId: string | undefined): Promise<void> {
+  if (!toolUseId) return
+  const key = await lessonKey($)
+  const lesson: Lesson = { tags: [], ...(((await $.store.get(key)) as Lesson | undefined) ?? {}), at: toolUseId }
+  await $.store.set(key, lesson)
+  await $.store.set(`at:${toolUseId}`, { lesson, logFile } satisfies Checkpoint)
+}
+
+// The checkpointing calls the transcript holds, oldest first; null when it
+// cannot be read (then nothing is known to be rewound).
+async function transcriptCalls($: EngineInterface): Promise<string[] | null> {
+  try {
+    const rows = await $.session.messages()
+    if (!Array.isArray(rows)) return null
+    return rows.flatMap(r => (r.toolUses ?? []).filter(u => CHECKPOINT_TOOLS.has(u.tool) && !u.isError).map(u => u.tool_use_id))
+  } catch {
+    return null
+  }
+}
+
+let syncedSession: string | null = null
+let syncChain: Promise<unknown> = Promise.resolve()
+
+// Brings the lesson and the linked note in line with the transcript. `full`
+// false only notices a new session id (cheap: for every appended row); a full
+// sync also catches a rewind in place. Returns true when it rebuilt the note.
+function syncSession($: EngineInterface, full = true): Promise<boolean> {
+  const run = syncChain.then(() => doSync($, full))
+  syncChain = run.catch(() => undefined)
+  return run
+}
+
+async function doSync($: EngineInterface, full: boolean): Promise<boolean> {
+  const id = await $.session.id()
+  const switched = id !== syncedSession
+  const ownLog = (await $.store.get(`md-log:${id}`)) as string | null | undefined
+  if (switched) {
+    syncedSession = id
+    logFile = typeof ownLog === 'string' ? ownLog : null
+  }
+  if (!full && !switched) return false
+  const stored = (await $.store.get(`lesson:${id}`)) as Lesson | undefined
+  if (stored && !stored.at) return false // written before any checkpoint: nothing to compare
+  const calls = await transcriptCalls($)
+  if (!calls) return false
+  if (stored?.at && calls.includes(stored.at)) return false // the call that wrote it is still there
+  let found: Checkpoint | undefined
+  for (let i = calls.length - 1; i >= 0 && !found; i--) found = (await $.store.get(`at:${calls[i]}`)) as Checkpoint | undefined
+  if (!found && !stored) return false // a new session: nothing to inherit
+  const lesson: Lesson = found ? found.lesson : { tags: [], ...(stored?.topic ? { topic: stored.topic } : {}) }
+  await $.store.set(`lesson:${id}`, lesson)
+  // A note linked under this id stays; a fork inherits the one in force at the checkpoint.
+  logFile = ownLog !== undefined ? ownLog : (found?.logFile ?? null)
+  if (ownLog === undefined) await $.store.set(`md-log:${id}`, logFile)
+  await refreshPlan($, lesson)
+  if (!logFile) return false
+  // The note's tail holds the discarded branch: write it again from the kept transcript.
+  await backfill($)
+  $.ui.log(`md-log: the conversation was rewound; ${basename(logFile)} now follows the kept branch`, { to: 'debug' })
+  return true
 }
 
 // --- md-log state (module variables are rebuilt from $.store on every load) ---
@@ -356,6 +437,7 @@ async function openInObsidian($: EngineInterface, path: string): Promise<void> {
 }
 
 async function autoLog($: EngineInterface, topic: string): Promise<void> {
+  await syncSession($)
   if (topic) {
     const lesson = await getLesson($)
     if (!lesson.topic) await setLesson($, { ...lesson, topic })
@@ -556,7 +638,9 @@ async function runPlan($: EngineInterface, input: any, toolUseId: string | undef
 
 async function runProblem($: EngineInterface, input: any, toolUseId: string | undefined): Promise<string> {
   const lesson = await getLesson($)
-  if (lesson.problem) throw new Error('A problem is already active: call conclude on it before posing the next one.')
+  if (lesson.problem) {
+    throw new Error(`A problem is already active ("${lesson.problem.statement.slice(0, 80)}"): call conclude on it before posing the next one.`)
+  }
   const statement = String(input?.statement ?? '').trim()
   const modelSolution = String(input?.modelSolution ?? '').trim()
   const mode = String(input?.mode ?? '')
@@ -865,7 +949,9 @@ async function runTool($: EngineInterface, e: any): Promise<string> {
 
 async function serveTool($: EngineInterface, e: any) {
   try {
-    return { result: await runTool($, e) }
+    const result = await runTool($, e)
+    if (CHECKPOINT_TOOLS.has(e.tool)) await checkpoint($, e.tool_use_id)
+    return { result }
   } catch (err) {
     return { deny: fail(err) }
   }
@@ -941,8 +1027,7 @@ export const register: Register = (on, options) => {
     await $.tool.register({ name: 'guide_paths', description: GUIDE_PATHS_DESCRIPTION, inputSchema: GUIDE_PATHS_SCHEMA })
     await registerAgents($)
 
-    const saved = (await $.store.get(await storeKey($))) as string | null | undefined
-    logFile = typeof saved === 'string' ? saved : null
+    syncedSession = null // read this session's note again, and inherit a forked one's
     await refreshPlan($, await getLesson($))
     return next(e)
   })
@@ -1010,6 +1095,8 @@ export const register: Register = (on, options) => {
   on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
     if (isTeachSkill(e.skill)) await autoLog($, String(e.args ?? '').trim())
     else if (isPracticeSkill(e.skill)) await autoLog($, `practice ${String(e.args ?? '').trim()}`.trim())
+    else return next(e)
+    await checkpoint($, e.tool_use_id)
     return next(e)
   }).catch(($, e, next) => next(e))
 
@@ -1077,7 +1164,10 @@ export const register: Register = (on, options) => {
 
   on('session.append', async ($, e, next) => {
     const stored = await next(e)
-    if (!logFile || e.agentId) return stored
+    if (e.agentId) return stored
+    // A fork carries on under a new id: find its note before logging (a rebuild already holds this row).
+    if (await syncSession($, false)) return stored
+    if (!logFile) return stored
     const msg = e.message
     if ((e.door === 'prompt' || e.door === 'command') && msg.type === 'user' && !msg.isMeta) {
       const block = userRowBlock(textOf(msg.content))
