@@ -727,6 +727,31 @@ async function atlas(id) {
   )
 }
 
+function copyInstaller(page) {
+  const button = page.querySelector('[data-copy-install]')
+  const field = page.querySelector('[data-instructions]')
+  const notice = page.querySelector('[data-copy-result]')
+  field.value =
+    'Install Learn for me on this device. For a phone or a browser install, open https://judzos.github.io/claude-learn/app/ and guide me through Add to Home Screen or Install app. For Linux, use the official release https://github.com/judzos/claude-learn/releases/tag/learn-v0.1.0 and download learn-linux.tar.gz plus learn-linux.tar.gz.sha256 into a new temporary folder. Verify the archive with sha256sum -c learn-linux.tar.gz.sha256 before extracting. Inspect the installer and check Node 24+, Python 3, PyGObject, GTK 3 and WebKitGTK 4.1. From the extracted learn folder run sh workspace/linux/install.sh, then ~/.local/bin/learn-workspace --check. Tell me how to launch it. Preserve existing lessons, settings and any existing installation. Stop if verification fails. Never request passwords or API keys.'
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(field.value)
+    } catch {
+      field.parentElement.open = true
+      field.focus()
+      field.select()
+      try {
+        if (!document.execCommand('copy')) throw Error()
+      } catch {
+        notice.textContent = 'Instructions selected. Use Copy, then paste into your agent.'
+        return
+      }
+    }
+    notice.textContent = 'Copied. Paste these instructions into your agent.'
+  }
+  return page
+}
+
 async function render(scroll = false) {
   const version = ++route
   const [tab, id, node, head] = location.hash.slice(1).split('/')
@@ -737,7 +762,7 @@ async function render(scroll = false) {
     else if (tab === 'explore') page = explore(id)
     else if (tab === 'page') page = await reading(decodeURIComponent(id))
     else if (tab === 'atlas') page = await atlas(id)
-    else if (tab === 'install' && device) page = device.installPage()
+    else if (tab === 'install' && device) page = copyInstaller(device.installPage())
     else if (tab === 'about')
       page = div(
         '',

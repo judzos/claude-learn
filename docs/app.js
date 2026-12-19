@@ -1,12 +1,12 @@
 document.documentElement.classList.add('js');
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 
-// Dark mode: follows the system until the toggle sets a mode, which is remembered
+
+// Use the workspace dark palette until a reader chooses light mode.
 const root = document.documentElement;
 const toggle = document.querySelector('.mode-toggle');
-const isDark = () => (root.dataset.mode || (darkQuery.matches ? 'dark' : 'light')) === 'dark';
+const isDark = () => root.dataset.mode !== 'light';
 const syncToggle = () => {
   toggle.setAttribute('aria-pressed', String(isDark()));
   dispatchEvent(new Event('modechange'));
@@ -16,7 +16,7 @@ toggle.addEventListener('click', () => {
   try { localStorage.setItem('mode', root.dataset.mode); } catch {}
   syncToggle();
 });
-darkQuery.addEventListener('change', syncToggle);
+
 syncToggle();
 
 // Copy keys

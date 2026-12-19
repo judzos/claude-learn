@@ -1,4 +1,4 @@
-const cacheName = 'learn-workspace-9e7bbde04aef47b4'
+const cacheName = 'learn-workspace-00bc20e235c1982b'
 const files = [
   './',
   './index.html',

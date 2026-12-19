@@ -348,3 +348,58 @@ html:not(.js) .kg__list button { pointer-events: none; }
   .hero__text { min-width:0; grid-template-columns:minmax(0,1fr); }
   .hero { padding-bottom:6rem; }
 }
+
+/* A common reading surface for the Claude Learn guide and lesson app. */
+:root {
+  --font-display: "Helvetica Neue", Arial, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: ui-monospace, monospace;
+  --tracking-display: -.05em;
+  --radius-card: 0;
+  --radius-input: 0;
+  --cut: 0;
+  --cut-l: 0;
+  --shadow-key: none;
+  --shadow-card: none;
+  --shadow-key-press: none;
+  --shadow-key-accent:none;
+  --color-accent: #9d4021;
+  --color-accent-ink: #fff;
+  --color-accent-edge: var(--color-accent);
+  --color-accent-deep: var(--color-accent);
+}
+:root[data-mode="dark"], :root:not([data-mode]) {
+  color-scheme: dark;
+  --color-paper:#101112;
+  --color-paper-2:#151618;
+  --color-paper-3:#1e2022;
+  --color-ink:#f4f3ef;
+  --color-ink-2:#d7d7d5;
+  --color-muted:#a5a6a6;
+  --color-rule:#37383a;
+  --color-rule-2:#666;
+  --color-accent:#f4936f;
+  --color-accent-2:#f4936f;
+  --color-accent-deep:#f4936f;
+  --color-accent-edge:#f4936f;
+  --color-accent-ink:#101112;
+  --color-accent-wash:#38231d;
+  --color-key-face:#101112;
+  --color-graphite:#18191b;
+  --color-graphite-2:#101112;
+  --color-graphite-ink:#f4f3ef;
+  --color-graphite-muted:#aaa;
+  --color-dot-0:#606060;
+  --color-dot-1:#aaa;
+  --color-dot-2:#e48665;
+  --color-dot-3:#ddd;
+  --color-dot-4:#999;
+  --color-dot-5:#f4936f;
+}
+.nav__row { min-height:76px; }
+.wordmark { font-weight:700; letter-spacing:-.05em; }
+.wordmark b { color:var(--color-accent); }
+.hero h1 { font-size:clamp(3.2rem,7vw,6.15rem); line-height:.98; letter-spacing:-.065em; }
+.key,.cut { box-shadow:none; border-radius:0; }
+.key--primary { background:var(--color-ink); color:var(--color-paper); border-color:var(--color-ink); }
+.key--primary:hover { background:var(--color-accent); color:var(--color-accent-ink); }

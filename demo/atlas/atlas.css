@@ -1,14 +1,14 @@
 #recall-map {
-  --paper: light-dark(#111213, #0d0e0f);
-  --ink: light-dark(#f2f0e9, #f5f5f0);
-  --dim: light-dark(#ababab, #acadae);
-  --rule: light-dark(#38393a, #343637);
+  --paper: #101112;
+  --ink: #f4f3ef;
+  --dim: #a5a6a6;
+  --rule: #37383a;
   --minor: light-dark(#202122, #1b1c1d);
-  --mark: light-dark(#ec7248, #f77a54);
+  --mark: #f4936f;
   background: var(--paper);
   color: var(--ink);
   font:
-    14px/1.48 Arial,
+    14px/1.48 "Helvetica Neue", Arial,
     Helvetica,
     sans-serif;
   container-type: inline-size;
