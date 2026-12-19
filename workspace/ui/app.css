@@ -358,3 +358,24 @@ select {
     font-size: 14px;
   }
 }
+#agent select {
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+}
+.install {
+  max-width: 780px;
+}
+.install a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.install p {
+  max-width: 62ch;
+}
+.install h2 {
+  margin-top: 1.6em;
+}
+.install code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

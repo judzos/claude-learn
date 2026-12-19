@@ -1,7 +1,9 @@
 const $ = (s) => document.querySelector(s)
 const main = $('#main'),
   status = $('#status')
-const token = $('meta[name=learn]').content
+const device = globalThis.learnDevice
+const token = $('meta[name=learn]')?.content
+let teacher
 let home,
   active,
   step,
@@ -43,6 +45,8 @@ const where = () => ({ lesson: active.lesson, head: active.head, node: step })
 const human = (s) => s.replaceAll('-', ' ')
 let busy = false
 async function api(action, data = {}) {
+  if (device) return device.dispatch({ action, ...data })
+  if (action === 'ask') data.agent = teacher
   const res = await fetch('/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Learn': token },
@@ -58,7 +62,7 @@ function error(e) {
 async function work(fn) {
   if (busy) return
   busy = true
-  document.querySelectorAll('button').forEach((b) => (b.disabled = true))
+  document.querySelectorAll('button,#agent select').forEach((b) => (b.disabled = true))
   status.textContent = 'Working…'
   try {
     await fn()
@@ -67,12 +71,39 @@ async function work(fn) {
     error(e)
   } finally {
     busy = false
-    document.querySelectorAll('button').forEach((b) => (b.disabled = false))
+    document.querySelectorAll('button,#agent select').forEach((b) => (b.disabled = false))
   }
 }
 async function refresh() {
   home = await api('home')
-  $('#agent').textContent = home.agent ? home.agent + ' / Local workspace' : 'Local only'
+  const agent = $('#agent')
+  if (home.agents?.length) {
+    if (teacher === undefined) {
+      try {
+        teacher = localStorage.getItem('learn.teacher')
+      } catch {}
+    }
+    if (teacher !== '' && !home.agents.includes(teacher)) teacher = home.agent
+    home.agent = teacher
+    const picker = el(
+      'select',
+      '',
+      ...home.agents.map((name) => option(name, name)),
+      option('Local only', ''),
+    )
+    picker.value = teacher
+    picker.disabled = busy
+    picker.ariaLabel = 'Lesson agent'
+    picker.onchange = () => {
+      teacher = home.agent = picker.value
+      try {
+        localStorage.setItem('learn.teacher', teacher)
+      } catch {}
+      if (location.hash.startsWith('#lesson/') && !active?.pending) render()
+    }
+    agent.replaceChildren(picker)
+  } else if (device) agent.replaceChildren(link('#install', 'accent', 'Download app ↗'))
+  else agent.textContent = 'Local only'
   $('#folder').textContent = home.folder
 }
 const saved = (lessons = home.lessons) =>
@@ -149,13 +180,18 @@ function signal() {
 }
 function start() {
   const fields = [...new Set(home.catalog?.map((p) => p.field))].sort()
-  const section = el('section', '', eyebrow('02 / Symposium'), heading('Explore a field'))
+  const section = el(
+    'section',
+    '',
+    eyebrow(device ? '02 / Starter library' : '02 / Symposium'),
+    heading('Explore a field'),
+  )
   for (const name of fields.slice(0, 5))
     section.append(
       item(
         '#explore/' + name,
         human(name),
-        home.catalog.filter((p) => p.field === name).length + ' readings',
+        home.catalog.filter((p) => p.field === name).length + (device ? ' reading' : ' readings'),
       ),
     )
   section.append(link('#explore', 'item', fields.length ? 'All fields and authors →' : 'Connect a library →'))
@@ -167,6 +203,13 @@ function start() {
       eyebrow('Personal learning workspace'),
       title('What do you want to learn?'),
       goalForm(),
+      device
+        ? div(
+            'actions',
+            link('#install', 'accent', 'Download app ↗'),
+            info('Saved on this device · No account needed'),
+          )
+        : null,
     ),
     div(
       'split',
@@ -229,7 +272,13 @@ function explore(initial) {
   }
   search.oninput = select.onchange = filter
   filter()
-  return div('', eyebrow('Symposium / Read only'), title('Explore'), div('row', search, select), results)
+  return div(
+    '',
+    eyebrow(device ? 'Starter library / Offline' : 'Symposium / Read only'),
+    title('Explore'),
+    div('row', search, select),
+    results,
+  )
 }
 
 function sources(works) {
@@ -468,6 +517,25 @@ async function lesson(id, node, head, version) {
         button(probe ? 'Save response' : 'Save note', async () => openView(await save(), selected)),
       ),
     )
+    if (device) {
+      const starter = device.quizFor(view.nodes.find((n) => n.id === selected)?.key)
+      if (starter)
+        composer.append(
+          button(
+            'Check your understanding',
+            async () => {
+              const target = where()
+              if (note.value.trim()) target.head = (await save()).head
+              await openView(await device.check(target), selected)
+            },
+            'primary',
+          ),
+        )
+      composer.append(
+        muted('Write your explanation here. For live teaching with Codex or Claude, use Learn on Linux.'),
+        link('#install', 'accent', 'Get the desktop app ↗'),
+      )
+    }
     if (home.agent) {
       if (home.agent === 'Claude')
         composer.append(
@@ -644,7 +712,7 @@ async function atlas(id) {
       ),
     )
     if (home.catalog?.some((p) => p.key === node.key))
-      details.append(link(pageLink(node.key), 'accent', 'Read in Symposium ↗'))
+      details.append(link(pageLink(node.key), 'accent', device ? 'Open reading ↗' : 'Read in Symposium ↗'))
   }
   return div(
     '',
@@ -669,6 +737,7 @@ async function render(scroll = false) {
     else if (tab === 'explore') page = explore(id)
     else if (tab === 'page') page = await reading(decodeURIComponent(id))
     else if (tab === 'atlas') page = await atlas(id)
+    else if (tab === 'install' && device) page = device.installPage()
     else if (tab === 'about')
       page = div(
         '',

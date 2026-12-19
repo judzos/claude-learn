@@ -1,0 +1,54 @@
+<template id="download">
+  <article class="install">
+    <a class="eyebrow" href="#home">← Open Learn</a>
+    <h1>Download Learn</h1>
+    <p>
+      Keep a lesson in your pocket. The web app saves your notes, three starter readings, quizzes and Atlas on
+      this device. Open it once online to prepare for offline study.
+    </p>
+    <button class="primary" id="install-now" hidden>Install on this device</button>
+    <h2>iPhone and iPad</h2>
+    <p>
+      Open <a href="./">Learn in Safari</a>. Tap Share, then Add to Home Screen. Turn on Open as Web App if
+      shown, then tap Add. Launch Learn from its new icon before starting a lesson.
+    </p>
+    <h2>Android and desktop browsers</h2>
+    <p>
+      In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen. On a computer,
+      look for the install icon in the address bar. You can also keep using this site in a tab.
+    </p>
+    <h2>Linux desktop</h2>
+    <p>
+      Use Codex or Claude through their signed-in command-line apps, connect a local Symposium library and
+      keep a portable folder. Your phone and computer store separate copies. The website has no access to your
+      desktop agents.
+    </p>
+    <p>
+      <a
+        class="accent"
+        href="https://github.com/judzos/claude-learn/releases/download/learn-v0.1.0/learn-linux.tar.gz"
+        >Download for Linux ↓</a
+      >
+    </p>
+    <p>
+      Requires Node 24+, Python 3, PyGObject, GTK 3 and WebKitGTK 4.1. Extract the download, then run the
+      installer from the extracted learn folder.
+    </p>
+    <p><code>sh workspace/linux/install.sh</code></p>
+    <p>
+      Open Learn from your applications menu. See the
+      <a href="https://github.com/judzos/claude-learn/tree/main/workspace#linux-desktop">Linux guide</a> for
+      setup and updates.
+    </p>
+    <h2>Keep a copy</h2>
+    <p>
+      Clearing browser data or removing an app can erase your lessons. Export before switching devices. Your
+      backup includes notes, answers and quiz keys in plain text. Keep it private. Restore adds new lessons
+      and refuses conflicting edits.
+    </p>
+    <button id="backup">Export lessons</button>
+    <label>Restore from a backup <input type="file" accept=".json,application/json" /></label>
+    <output role="status"></output>
+    <p><a href="https://github.com/judzos/claude-learn">Source code · AGPL-3.0</a></p>
+  </article>
+</template>

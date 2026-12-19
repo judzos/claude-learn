@@ -69,6 +69,39 @@ export function commandAgent(command) {
   }
 }
 
+// Each request reconstructs the learner context from the workspace. Ignore
+// personal project configuration, disable search and use a read-only sandbox.
+export function codex(command = 'codex') {
+  return {
+    name: 'Codex',
+    async respond(request) {
+      const args = [
+        'exec',
+        '--ephemeral',
+        '--ignore-user-config',
+        '--skip-git-repo-check',
+        '--sandbox',
+        'read-only',
+        '-c',
+        'web_search="disabled"',
+        '-c',
+        'features.shell_tool=false',
+        '--color',
+        'never',
+        '-',
+      ]
+      const prompt =
+        request.instructions +
+        '\nReturn the JSON directly. Do not use tools.\nLesson data\n' +
+        JSON.stringify(request.lesson)
+      const result = await run(command, args, prompt, 120000).catch((err) => {
+        throw new Error(err.message + ' Check codex login status and update the Codex CLI if necessary.')
+      })
+      return json(result)
+    },
+  }
+}
+
 export function claude(command = 'claude') {
   return {
     name: 'Claude',

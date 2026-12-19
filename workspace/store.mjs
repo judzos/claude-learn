@@ -3,6 +3,7 @@ import { link, lstat, mkdir, open, readFile, readdir, unlink } from 'node:fs/pro
 import { join, resolve } from 'node:path'
 import { atlas, replay } from './lesson.mjs'
 import { memory } from './memory.mjs'
+import { validateArchive } from './archive.mjs'
 
 const folders = ['lessons', 'library', 'practice', 'notes', 'guides', 'assets', 'graph']
 const version = 1
@@ -195,5 +196,25 @@ export async function openWorkspace(folder) {
     }
     return memory(related, key, now)
   }
-  return { id: workspace, start, append, resume, list, map, recallFor }
+  async function backup() {
+    const histories = []
+    for (const { lesson, conflict } of await list()) {
+      if (conflict) throw Error('Resolve divergent histories before exporting a single lesson archive.')
+      histories.push(select((await load(lesson)).paths))
+    }
+    return { format: 'learn-lessons-v1', lessons: histories }
+  }
+  return { id: workspace, start, append, resume, list, map, recallFor, backup }
+}
+
+// Restore to a fresh folder. Never overwrite an existing workspace.
+export async function restoreWorkspace(folder, data) {
+  const lessons = validateArchive(data)
+  const db = await createWorkspace(folder)
+  for (const rows of lessons) {
+    const dir = join(resolve(folder), 'lessons', uuid(rows[0].id))
+    await mkdir(dir, { mode: 0o700 })
+    for (const row of rows) await publish(dir, uuid(row.id) + '.json', { ...row, workspace: db.id })
+  }
+  return db
 }

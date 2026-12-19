@@ -2,6 +2,38 @@
 
 The app and the learner’s folder have different lifetimes. Update the app in place. Copy the folder to take your lessons, notes and evidence to another installation.
 
+## Linux desktop
+
+[Download Learn for Linux](https://github.com/judzos/claude-learn/releases/download/learn-v0.1.0/learn-linux.tar.gz). The app uses GTK 3 and WebKitGTK 4.1 for a native window, starts its own loopback server and stops it when the window closes. It requires Python 3 with PyGObject and Node 24 or later. On Arch the packages are `python-gobject`, `gtk3`, `webkit2gtk-4.1` and `nodejs`. On Debian or Ubuntu use `python3-gi`, `gir1.2-gtk-3.0` and `gir1.2-webkit2-4.1` plus a current Node installation.
+
+From the download directory run
+
+```sh
+tar -xzf learn-linux.tar.gz
+cd learn
+sh workspace/linux/install.sh
+```
+
+Open **Learn** from the applications menu. Run the installer from a newer release to update it. The default installation uses `~/.local/share/learn-workspace`, `~/.local/bin/learn-workspace` and `~/.local/share/applications/learn-workspace.desktop`. Removing these three app paths leaves the learning folder intact. Use `~/.local/bin/learn-workspace --check` to check dependencies and server startup. The launcher accepts the same options as the server. To connect a wiki across launches, put the absolute path of its content directory in `~/.config/learn-workspace/symposium`.
+
+Build a release with `npm ci --prefix workspace` then `workspace/linux/package.sh` on Linux. It packages the runtime, shared grader, plan parser and YAML dependency with its license.
+
+## Phone and browser app
+
+[Open Learn](https://judzos.github.io/claude-learn/app/) or follow the [home screen installation guide](https://judzos.github.io/claude-learn/app/#install). Load it online once. The web edition caches the interface, includes three attributed starter readings and quizzes, and stores your lessons in IndexedDB. Each browser profile or installed app may have separate data. Back up before switching devices or clearing browser data. Only use trusted devices and backups. Other sites sharing the same GitHub Pages origin can also access browser storage.
+
+Pages shares the UI, lesson replay, memory and grader. It has no access to local agents, private wikis or desktop files. For live teaching open the Linux app. There is no automatic cloud sync.
+
+Under Download app, choose **Export lessons** or **Restore from a backup**. In a checkout the matching CLI commands are
+
+```sh
+umask 077
+node workspace/cli.mjs backup "$HOME/Learn Workspace" > lessons.json
+node workspace/cli.mjs restore "$HOME/Restored lessons" < lessons.json
+```
+
+Restore needs a fresh folder. Exports are plaintext and include quiz keys, notes and source excerpts. They cover lesson histories only. To move a whole desktop workspace copy the folder after closing writers. To rebuild Pages with Node 24+ and rsvg-convert, run `npm ci --prefix workspace` and `npm run build --prefix workspace`. Commit the generated `docs/app/` files along with their sources.
+
 ## One app, three views
 
 Use Node 24 or newer. From the repository root, install the YAML reader and start the local server. Substitute the path to your Symposium content folder or leave off the entire `--symposium` option.
@@ -23,8 +55,10 @@ Open [Learn](http://127.0.0.1:4317/). The server runs until you stop it with Ctr
 
 - **Without an agent**, use `--agent none`. Reading, taking notes, resuming and grading existing quizzes work locally.
 - **Without Symposium**, leave the option and `SYMPOSIUM_VAULT` unset. Lessons still work. The [reader](adapters/symposium.mjs) loads the sections at startup, skips unresolved source records and ignores private folders. Restart to pick up wiki changes. It never modifies the wiki. Source attribution is checked structurally. Review the original work for accuracy.
-- **Claude** is the default. A signed-in Claude Code CLI on PATH is required for agent buttons. Check `claude auth status` and use `claude auth login` as needed. Each request uses a fresh print-mode process with built-in tools disabled. The app reconstructs context from disk. It does not capture separate Claude Code or Obsidian sessions.
-- **Another agent** can be a trusted local executable selected at startup with `--agent /absolute/path/to/adapter`. Restart with the same folder to switch teachers. The executable reads one JSON request from stdin and prints one JSON action to stdout. It runs with your user permissions. Configure credentials outside the workspace.
+- **Switch teachers** with the menu at the top of the app. Select Codex, Claude or Local only before the next turn. A pending quiz keeps its original answer key. The browser remembers your choice for its current origin. The Linux window starts fresh each time.
+- **Codex** is the default. Use a current Codex CLI on PATH, check `codex login status`, then `codex login` if necessary. Requests run via [Codex exec](https://developers.openai.com/codex/cli/reference/) in a temporary folder with a read-only sandbox, web search disabled, ephemeral sessions and user configuration ignored.
+- **Claude** uses the Claude Code CLI on PATH. Pass `--agent claude` to make it the launch default. Check `claude auth status` and use `claude auth login` as needed. Each request uses a fresh print-mode process with built-in tools disabled. The app reconstructs context from disk. It does not capture separate Claude Code or Obsidian sessions.
+- **Another agent** can be a trusted local executable selected at startup with `--agent /absolute/path/to/adapter`. This adds the adapter to the teacher menu. The executable reads one JSON request from stdin and prints one JSON action to stdout. It runs with your user permissions. Configure credentials outside the workspace.
 
 The [agent adapter](adapters/agent.mjs) supplies `{version: 1, instructions, lesson}`. The lesson includes the requested kind, selected node, goal, plan, last two readings, up to 16 recent non-reading events and up to three prior probe responses and three quiz attempts for this concept. This may include your own words and other lessons linked to the same concept. Saving a note alone makes no agent call. A later agent action can include that note. Providers may charge for requests.
 

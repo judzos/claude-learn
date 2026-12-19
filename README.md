@@ -25,7 +25,13 @@ A learning harness for Claude Code: it measures where your understanding ends, p
 
 Start with a question, a book or a problem you want to solve. Two people can install the same plugin and end up with entirely different libraries. Each lesson leaves a record in your own files. You can choose the learning folder with `learnDir`.
 
-## Open Learn locally
+## Get the Learn app
+
+[Open on mobile or desktop](https://judzos.github.io/claude-learn/app/) · [Install on your home screen](https://judzos.github.io/claude-learn/app/#install) · [Download for Linux](https://github.com/judzos/claude-learn/releases/download/learn-v0.1.0/learn-linux.tar.gz) · [Linux setup](workspace/README.md#linux-desktop)
+
+The Linux app lets you switch between **Codex**, **Claude** and **Local only** inside a lesson. The web app works offline after first load with starter readings, quizzes, notes and a personal map. Transfer your lessons with a backup. Desktop agents and your private Symposium checkout stay on your machine.
+
+## Run from source
 
 The experimental [Learn app](workspace/README.md) brings **Lessons**, **Explore** and **Atlas** together. Start with a question, follow the works behind a Symposium page, or pick up from your last answer. A saved probe helps your next teacher start at the right step. The existing Claude Code plugin works independently.
 

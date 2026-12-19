@@ -340,3 +340,11 @@ html:not(.js) .kg__list button { pointer-events: none; }
   .plot.is-playing .step, .quad__dot { animation: none; }
 }
 .nb { white-space: nowrap; }
+
+.learn-download { display:flex; flex-wrap:wrap; gap:var(--space-md); }
+@media (max-width: 540px) {
+  .wordmark span { display:none; }
+  .nav__row,.nav__links { gap:var(--space-xs); }
+  .hero__text { min-width:0; grid-template-columns:minmax(0,1fr); }
+  .hero { padding-bottom:6rem; }
+}
