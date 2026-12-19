@@ -1,0 +1,358 @@
+#recall-map {
+  --paper: light-dark(#111213, #0d0e0f);
+  --ink: light-dark(#f2f0e9, #f5f5f0);
+  --dim: light-dark(#ababab, #acadae);
+  --rule: light-dark(#38393a, #343637);
+  --minor: light-dark(#202122, #1b1c1d);
+  --mark: light-dark(#ec7248, #f77a54);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.48 Arial,
+    Helvetica,
+    sans-serif;
+  container-type: inline-size;
+  letter-spacing: -0.01em;
+  --pad: clamp(15px, 3.2cqw, 42px);
+}
+#recall-map * {
+  box-sizing: border-box;
+}
+#recall-map :is(h1, h2, h3, p) {
+  margin: 0;
+  font-weight: 400;
+}
+#recall-map button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 0;
+}
+#recall-map button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#recall-map button:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 3px;
+}
+#recall-map [hidden] {
+  display: none !important;
+}
+#recall-map :is(header, .heading, .caption, footer, .modes, .legend, .actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#recall-map :is(header, .heading, .caption, footer, .intro) {
+  padding: 14px var(--pad);
+}
+#recall-map header {
+  border-bottom: 1px solid var(--rule);
+  gap: 23px;
+}
+#recall-map .brand {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -1.7px;
+  line-height: 1;
+}
+#recall-map .brand span,
+#recall-map [data-about] span {
+  color: var(--mark);
+}
+#recall-map :is(.eyeline, .tag, .caption, .legend, output) {
+  font:
+    11px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#recall-map :is(.eyeline, .caption, .legend, .muted, .source) {
+  color: var(--dim);
+}
+#recall-map [data-about] {
+  margin-left: auto;
+  font-size: 13px;
+}
+#recall-map header button span {
+  margin-left: 6px;
+}
+#recall-map .intro {
+  display: grid;
+  gap: 9px;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 23px;
+}
+#recall-map .intro p {
+  max-width: 76ch;
+}
+#recall-map .intro h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+#recall-map .heading {
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: 24px 15px;
+}
+#recall-map h1 {
+  font:
+    400 clamp(36px, 5.8cqw, 74px)/1 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.055em;
+}
+#recall-map .modes {
+  gap: 20px;
+}
+#recall-map .modes button {
+  color: var(--dim);
+  border-bottom: 1px solid transparent;
+}
+#recall-map .modes button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+#recall-map .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 31%);
+  border-block: 1px solid var(--rule);
+}
+#recall-map .map {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+#recall-map .plot {
+  position: relative;
+  min-height: 360px;
+  height: 100%;
+}
+#recall-map canvas,
+#recall-map .points {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#recall-map .points button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: 52px;
+  width: 60px;
+  padding: 0;
+}
+#recall-map .points button span {
+  position: absolute;
+  top: calc(50% + var(--r));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 110px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-shadow:
+    0 0 4px var(--paper),
+    0 0 8px var(--paper);
+}
+#recall-map .points button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#recall-map .points button[aria-pressed='true'] span {
+  color: var(--mark);
+}
+#recall-map .legend {
+  padding: 15px var(--pad);
+  gap: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#recall-map .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#recall-map .legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--dim);
+  border-radius: 50%;
+}
+#recall-map .legend i.mid {
+  background: var(--dim);
+  opacity: 0.52;
+}
+#recall-map .legend i.high {
+  background: var(--ink);
+}
+#recall-map aside {
+  border-left: 1px solid var(--rule);
+  padding: 26px clamp(18px, 2.6cqw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#recall-map aside h2 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+#recall-map aside h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+#recall-map .tag {
+  color: var(--mark);
+}
+#recall-map .secondary,
+#recall-map .source {
+  font-size: 13px;
+}
+#recall-map .source {
+  border-top: 1px solid var(--rule);
+  padding-top: 11px;
+  margin-top: auto;
+}
+#recall-map .links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+#recall-map .links button {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#recall-map .links button:hover {
+  border-color: var(--ink);
+  text-decoration: none;
+}
+#recall-map .primary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 11px 14px;
+  font-weight: 500;
+}
+#recall-map .primary:hover {
+  background: var(--mark);
+  text-decoration: none;
+}
+#recall-map aside .choice {
+  border: 1px solid var(--rule);
+  padding: 10px 11px;
+  text-align: left;
+}
+#recall-map aside .choice[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--minor);
+}
+#recall-map .choice:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#recall-map .quiz {
+  display: grid;
+  gap: 7px;
+}
+#recall-map .actions {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#recall-map .actions button {
+  flex: auto;
+  font-size: 13px;
+}
+#recall-map footer {
+  gap: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+#recall-map footer label {
+  font-size: 13px;
+}
+#recall-map footer input {
+  flex: 1;
+  min-width: 90px;
+  accent-color: var(--ink);
+  margin: 0;
+  cursor: ew-resize;
+}
+#recall-map output {
+  min-width: 80px;
+  text-align: right;
+}
+#recall-map footer button {
+  font-size: 12px;
+  color: var(--dim);
+}
+#recall-map .caption {
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+@container (max-width:799px) {
+  #recall-map .work {
+    display: block;
+  }
+  #recall-map aside {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: 18px var(--pad);
+    gap: 10px;
+  }
+  #recall-map .plot {
+    min-height: 330px;
+  }
+  #recall-map .points button span {
+    font-size: 12px;
+  }
+}
+@container (max-width:540px) {
+  #recall-map .eyeline {
+    display: none;
+  }
+  #recall-map .heading {
+    padding-block: 15px 10px;
+  }
+  #recall-map .plot {
+    min-height: 425px;
+  }
+  #recall-map .points button span {
+    font-size: 12px;
+    max-width: 30cqw;
+  }
+  #recall-map .legend {
+    gap: 9px;
+  }
+  #recall-map footer {
+    gap: 8px;
+  }
+  #recall-map footer input {
+    flex-basis: 100%;
+    order: 3;
+  }
+  #recall-map output {
+    margin-left: auto;
+    min-width: 40px;
+  }
+  #recall-map .caption {
+    gap: 4px;
+  }
+}
+@media (pointer: coarse) {
+  #recall-map button,
+  #recall-map input {
+    min-height: 44px;
+  }
+}

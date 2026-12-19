@@ -21,6 +21,23 @@
 
 A learning harness for Claude Code: it measures where your understanding ends, plans a dependency map from there to your goal, and teaches one reasoning step at a time, checking each step before building on it. Practice sessions make what you learned come to mind without being named, and a knowledge graph in your Obsidian vault carries it across sessions.
 
+## A library that grows with you
+
+Start with a question, a book or a problem you want to solve. Two people can install the same plugin and end up with entirely different libraries. Each lesson leaves a record in your own files. You can choose the learning folder with `learnDir`.
+
+## Open Learn locally
+
+The experimental [Learn app](workspace/README.md) brings **Lessons**, **Explore** and **Atlas** together. Start with a question, follow the works behind a Symposium page, or pick up from your last answer. A saved probe helps your next teacher start at the right step. The existing Claude Code plugin works independently.
+
+From the repository root with Node 24 or newer, run
+
+```sh
+npm ci --prefix workspace
+node workspace/app.mjs
+```
+
+Open [Learn on this computer](http://127.0.0.1:4317/). To include a local Symposium checkout, start with `node workspace/app.mjs --symposium /path/to/content`. The [workspace guide](workspace/README.md) explains folder selection, offline use, and changing agents. [Atlas](ATLAS.md) explains the recall model.
+
 ## Try it in the browser
 
 The [site](https://judzos.github.io/claude-learn/) has the lesson's opening question as a working quiz, and charts you can drag: why a 99% test can mean 9%, how the probe brackets your edge, the hint ladder, and the knowledge graph a lesson leaves behind.

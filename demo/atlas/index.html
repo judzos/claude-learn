@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Recall study</title>
+<style>body{margin:0;background:#101112}body>div{max-width:1280px;margin:auto}</style>
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<div id="recall-map" aria-label="Personal learning atlas">
+<header>
+  <div class="brand">learn<span>.</span></div>
+  <span class="eyeline">Atlas &nbsp; / &nbsp; Machine learning</span>
+  <button data-about aria-expanded="false">How your Atlas grows <span>+</span></button>
+</header>
+<section class="intro" hidden>
+  <h2>Same starting point. Your own library.</h2>
+  <p>Pick a goal or follow a connection into another subject. Your path determines which works you collect and which questions your agent brings back. Your lessons, sources and own words belong together in a folder you can take with you.</p>
+  <p>The outline remembers what you covered. Brightness estimates what you can still explain. Readings leave a faint trace. Practice on different days makes it last. Select an idea to see the evidence or try a question.</p>
+  <p class="muted">Design preview with sample history. Changes here are temporary. Folder storage and agent connections are planned.</p>
+</section>
+<div class="heading">
+  <h1>How GPT works</h1>
+  <div class="modes" role="group" aria-label="Map view">
+    <button data-mode="recall" aria-pressed="true">Recall</button>
+    <button data-mode="coverage" aria-pressed="false">Coverage</button>
+  </div>
+</div>
+<div class="work">
+  <section class="map">
+    <div class="plot" role="group" aria-label="Prerequisites, from foundations to goal">
+      <canvas aria-hidden="true"></canvas>
+      <div class="points"></div>
+    </div>
+    <div class="legend"></div>
+  </section>
+  <aside aria-live="polite"></aside>
+</div>
+<footer>
+  <label for="days">Time without practice</label>
+  <input type="range" id="days" min="0" max="60" step="1" value="0">
+  <output for="days">Today</output>
+  <button data-today>Today ↶</button>
+</footer>
+<div class="caption"><span>GPT-2 · Sample study plan</span><span>Illustrative estimates · Private workspace preview</span></div>
+</div>
+<script src="../../workspace/recall.js"></script>
+<script src="atlas.js"></script>
+</body>
+</html>
