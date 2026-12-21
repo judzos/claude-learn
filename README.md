@@ -25,24 +25,11 @@ A learning harness for Claude Code: it measures where your understanding ends, p
 
 Start with a question, a book or a problem you want to solve. Two people can install the same plugin and end up with entirely different libraries. Each lesson leaves a record in your own files. You can choose the learning folder with `learnDir`.
 
-## Get the Learn app
+## Want the app?
 
-[Open on mobile or desktop](https://judzos.github.io/claude-learn/app/) · [Install on your home screen](https://judzos.github.io/claude-learn/app/#install) · [Download for Linux](https://github.com/judzos/claude-learn/releases/download/learn-v0.1.0/learn-linux.tar.gz) · [Linux setup](workspace/README.md#linux-desktop)
+This repository is the Claude Code plugin, and it works on its own. [Lyceum](https://judzos.github.io/lyceum/) is the app. It combines these lessons with [Symposium](https://judzos.github.io/symposium/) readings and Atlas, a map of what you know.
 
-The Linux app lets you switch between **Codex**, **Claude** and **Local only** inside a lesson. The web app works offline after first load with starter readings, quizzes, notes and a personal map. Transfer your lessons with a backup. Desktop agents and your private Symposium checkout stay on your machine.
-
-## Run from source
-
-The experimental [Learn app](workspace/README.md) brings **Lessons**, **Explore** and **Atlas** together. Start with a question, follow the works behind a Symposium page, or pick up from your last answer. A saved probe helps your next teacher start at the right step. The existing Claude Code plugin works independently.
-
-From the repository root with Node 24 or newer, run
-
-```sh
-npm ci --prefix workspace
-node workspace/app.mjs
-```
-
-Open [Learn on this computer](http://127.0.0.1:4317/). To include a local Symposium checkout, start with `node workspace/app.mjs --symposium /path/to/content`. The [workspace guide](workspace/README.md) explains folder selection, offline use, and changing agents. [Atlas](ATLAS.md) explains the recall model.
+The [web app](https://judzos.github.io/claude-learn/app/) runs in a browser with the basic features. Its source, and the earlier Linux app, are in [`workspace/`](workspace/README.md).
 
 ## Try it in the browser
 
